@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BA EARNING CALCULATOR (AUTO MPB)</title>
+    <style>
+        :root { --primary: #1a73e8; --success: #25D366; --bg: #f8f9fa; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); display: flex; justify-content: center; padding: 15px; margin: 0; }
+        .card { background: white; width: 100%; max-width: 480px; padding: 25px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--primary); font-size: 20px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .section-title { font-size: 14px; font-weight: bold; color: var(--primary); margin: 15px 0 10px; text-transform: uppercase; background: #e8f0fe; padding: 5px 10px; border-radius: 5px; }
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; margin-bottom: 4px; }
+        select, input { width: 100%; padding: 10px; border: 2px solid #e1e4e8; border-radius: 8px; font-size: 15px; box-sizing: border-box; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .total-section { background: var(--primary); color: white; padding: 20px; border-radius: 15px; text-align: center; margin-top: 20px; }
+        #total-income { font-size: 30px; font-weight: 800; display: block; }
+        .btn-whatsapp { background: var(--success); color: white; border: none; width: 100%; padding: 14px; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 15px; display: block; text-decoration: none; text-align: center; }
+        .calc-info { font-size: 11px; color: #888; text-align: center; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>BA EARNING CALCULATOR</h2>
+
+    <div class="input-group">
+        <label>1. Designation (Fixed Pay)</label>
+        <select id="bda" onchange="calculateAll()">
+            <option value="4051">BA (Base)</option>
+            <option value="6500">SBA</option>
+            <option value="9000">CBA</option>
+            <option value="12500">Partner</option>
+            <option value="15000">Senior Partner</option>
+            <option value="16500">Executive Partner</option>
+            <option value="17500">Managing Partner</option>
+        </select>
+    </div>
+
+    <div class="section-title">2. MPB Calculator (Auto Mode)</div>
+    <div class="input-group">
+        <label>Direct WRP (Business)</label>
+        <input type="number" id="wrp" placeholder="E.g. 100000" oninput="calculateAll()">
+    </div>
+    <div class="grid-2">
+        <div class="input-group">
+            <label>Active Advisors</label>
+            <select id="active_adv" onchange="calculateAll()">
+                <option value="0">0 to 1</option>
+                <option value="1">2 Advisors</option>
+                <option value="2">3+ Advisors</option>
+            </select>
+        </div>
+        <div class="input-group">
+            <label>Comm. % (Manual)</label>
+            <input type="number" id="comm_per" value="38" oninput="calculateAll()">
+        </div>
+    </div>
+    <div style="font-size: 12px; color: #1a73e8; font-weight: bold;">
+        Auto MPB Result: ₹ <span id="mpb_result">0</span>
+    </div>
+
+    <div class="section-title">3. Consistency Bonus</div>
+    <div class="input-group">
+        <select id="cb" onchange="calculateAll()">
+            <option value="0">Not Available</option>
+            <option value="10000">10,000</option>
+            <option value="20000">20,000</option>
+            <option value="40000">40,000</option>
+            <option value="50000">50,000</option>
+            <option value="80000">80,000</option>
+            <option value="200000">2,00,000</option>
+        </select>
+    </div>
+
+    <div class="section-title">4. Distribution Building</div>
+    <div class="input-group">
+        <label>FPA & License Bonus</label>
+        <input type="number" id="dbb" placeholder="Enter Amount" oninput="calculateAll()">
+    </div>
+
+    <div class="total-section">
+        <div style="font-size: 13px; opacity: 0.9;">Total Monthly Earning</div>
+        <span id="total-income">₹ 0</span>
+    </div>
+
+    <button onclick="shareWhatsApp()" class="btn-whatsapp">WhatsApp Share</button>
+    <div class="calc-info">*Calculations based on FY26 MPB Slab Chart</div>
+</div>
+
+<script>
+    // MPB Slab Data from Photo
+    // [0-1 Active, 2 Active, 3+ Active]
+    const slabs = [
+        [0.25, 0.30, 0.35], // 30k to <1L
+        [0.35, 0.40, 0.45], // 1L to <2.5L
+        [0.40, 0.50, 0.55], // 2.5L to <5L
+        [0.50, 0.60, 0.65], // 5L to <7.5L
+        [0.55, 0.65, 0.70], // 7.5L to <10L
+        [0.70, 0.85, 0.90]  // >= 10L
+    ];
+
+    function calculateAll() {
+        // Basic Values
+        let bda = parseFloat(document.getElementById('bda').value) || 0;
+        let wrp = parseFloat(document.getElementById('wrp').value) || 0;
+        let activeIdx = parseInt(document.getElementById('active_adv').value);
+        let commPer = parseFloat(document.getElementById('comm_per').value) || 0;
+        let cb = parseFloat(document.getElementById('cb').value) || 0;
+        let dbb = parseFloat(document.getElementById('dbb').value) || 0;
+
+        // Auto MPB Logic
+        let mpbFactor = 0;
+        if (wrp >= 30000 && wrp < 100000) mpbFactor = slabs[0][activeIdx];
+        else if (wrp >= 100000 && wrp < 250000) mpbFactor = slabs[1][activeIdx];
+        else if (wrp >= 250000 && wrp < 500000) mpbFactor = slabs[2][activeIdx];
+        else if (wrp >= 500000 && wrp < 750000) mpbFactor = slabs[3][activeIdx];
+        else if (wrp >= 750000 && wrp < 1000000) mpbFactor = slabs[4][activeIdx];
+        else if (wrp >= 1000000) mpbFactor = slabs[5][activeIdx];
+
+        let basicComm = (wrp * (commPer / 100));
+        let calculatedMPB = basicComm * mpbFactor;
+        
+        document.getElementById('mpb_result').innerText = Math.round(calculatedMPB).toLocaleString('en-IN');
+
+        // Total
+        let total = bda + calculatedMPB + cb + dbb;
+        document.getElementById('total-income').innerText = "₹ " + Math.round(total).toLocaleString('en-IN');
+    }
+
+    function shareWhatsApp() {
+        let total = document.getElementById('total-income').innerText;
+        let wrp = document.getElementById('wrp').value;
+        let text = "*BA Earning Result*%0A%0A" + 
+                   "Business (WRP): " + wrp + "%0A" +
+                   "*Total Monthly Income: " + total + "*%0A%0A" +
+                   "Calculate here: " + window.location.href;
+        window.open("https://api.whatsapp.com/send?text=" + text);
+    }
+</script>
+
+</body>
+</html>
